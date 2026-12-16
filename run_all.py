@@ -1,13 +1,3 @@
-"""One-click reproducible pipeline for the ProgFeed study & supplementary ETL benchmark.
-
-Captures complete timestamped execution logs into results/pipeline_run.log and
-structured aggregate outputs into results/progfeed_summary.json (tracked on GitHub;
-zero raw student rows or PII).
-
-Usage:
-    python run_all.py                # full pipeline + local preview PDF & pitch deck
-    python run_all.py --skip-pdf     # skip Chromium/Edge preview PDF rendering (e.g. Docker)
-"""
 from __future__ import annotations
 
 import argparse

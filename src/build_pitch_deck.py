@@ -502,12 +502,16 @@ def build_html() -> str:
       </ul>
     </div>
     <div class="card green">
-      <h3>Future Work &amp; Reproducibility</h3>
+      <h3>Future Work (Next Studies)</h3>
       <ul>
-        <li><b>Next Studies:</b> Pair assisted lab logs with <b>unaided post-tests</b> and automated LLM hint-accuracy audits.</li>
-        <li><b>1-Click Artifact:</b> <span class="mono">python run_all.py</span> verifies all metrics &amp; writes tracked <span class="mono">results/pipeline_run.log</span>.</li>
-        <li><b>LaTeX Source:</b> 4-page IEEE paper ready in <span class="mono">docs/task4_ieee.tex</span>.</li>
+        <li>Pair assisted lab logs with <b>unaided post-tests</b> &amp; delayed retention tasks.</li>
+        <li>Add automated <b>LLM hint-accuracy audits</b> at every error event.</li>
       </ul>
+      <div style="margin-top:12px;padding-top:10px;border-top:1.5px solid #bbf7d0;">
+        <div style="font-size:11.5pt;font-weight:800;color:#065f46;margin-bottom:5px;">Delivered &amp; Reproducible (Completed)</div>
+        <p style="margin:0 0 4px 0;font-size:11.2pt;"><b>1-Click Run:</b> <span class="mono">python run_all.py</span> &rarr; <span class="mono">results/pipeline_run.log</span></p>
+        <p style="margin:0;font-size:11.2pt;"><b>Camera-Ready PDF:</b> 4-page <span class="mono">IEEEtran</span> LaTeX (<span class="mono">docs/task4_ieee.tex</span>)</p>
+      </div>
     </div>
   </div>
 
@@ -527,6 +531,7 @@ def build() -> Path:
     html = build_html()
     with tempfile.TemporaryDirectory() as tmpdir:
         html_path = Path(tmpdir) / "pitch_deck.html"
+        tmp_pdf = Path(tmpdir) / "pitch_deck.pdf"
         html_path.write_text(html, encoding="utf-8")
         browser = find_browser()
         cmd = [
@@ -535,12 +540,15 @@ def build() -> Path:
             "--disable-gpu",
             "--no-sandbox",
             "--no-pdf-header-footer",
-            f"--print-to-pdf={OUT_PDF}",
+            f"--print-to-pdf={tmp_pdf}",
             html_path.as_uri(),
         ]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-        if res.returncode != 0 or not OUT_PDF.exists():
+        if res.returncode != 0 or not tmp_pdf.exists():
             raise RuntimeError(f"Browser PDF slide build failed ({res.returncode}): {res.stderr}")
+        staged_pdf = OUT_PDF.with_suffix(".tmp.pdf")
+        shutil.copyfile(tmp_pdf, staged_pdf)
+        staged_pdf.replace(OUT_PDF)
     print(f"Built 4-slide Pitch Deck PDF -> {OUT_PDF.relative_to(ROOT)} ({OUT_PDF.stat().st_size:,} bytes)")
     return OUT_PDF
 
