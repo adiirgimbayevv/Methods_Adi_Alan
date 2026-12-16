@@ -24,9 +24,11 @@ tmp/
 *.tmp
 *.bak
 
-# --- Experiment outputs (keep folder, ignore generated files) ---
+# --- Experiment outputs (track aggregate run logs; ignore scratch/private files) ---
 results/*
 !results/.gitkeep
+!results/pipeline_run.log
+!results/progfeed_summary.json
 
 # --- Data: keep source student data local; track small benchmark logs and summaries ---
 # Public student-level data stays outside Git even though it is de-identified.

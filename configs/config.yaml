@@ -1,69 +1,40 @@
-# Experiment configuration for:
-# "The Effect of Generative AI-Assisted Programming on Critical Thinking
-#  and Academic Performance of Undergraduate IT Students"
-# All analysis parameters live here; src/main.py reads this file.
+# Experiment & pipeline configuration for:
+# "LLM-Generated Feedback and Short-Term Programming Outcomes:
+#  A Cluster-Adjusted Reanalysis of ProgFeed"
 
 project:
-  name: genai-programming-critical-thinking
+  name: progfeed-llm-feedback-reanalysis
   authors: ["Adi Irgimbayev", "Alan Shmyrin"]
-  version: "0.1.0"
+  affiliation: "School of Digital Technologies, Narxoz University, Almaty, Kazakhstan"
+  repository: "https://github.com/adiirgimbayevv/Methods_Adi_Alan"
+  version: "2.0.0"
 
 reproducibility:
-  random_seed: 42            # fixed seed for bootstrap / any resampling
-  timeout_seconds: 300       # abort the run if it hangs
+  random_seed: 42
+  timeout_seconds: 300
 
-paths:
-  data_file: data/sample/sample.csv   # swap to a private file for real data (never commit it)
-  output_dir: results
-  log_file: results/run.log
-  metrics_file: results/metrics.json
-
-# Column names expected in the data file (match the variable matrix in the methodology card)
-variables:
-  id: id
-  independent:
-    ai_used: used_ai                      # RQ1: 0 = no AI, 1 = used AI
-    ai_intensity_sessions: ai_sessions_per_week   # RQ2
-    ai_intensity_share: ai_share_pct      # RQ2: share of AI-assisted code steps, 0-100
-    ai_mode: ai_mode                      # RQ3: "explanation" | "solution"
-  dependent:
-    critical_thinking: ct_score           # primary outcome
-    assignment: assignment_score
-    practical: practical_score
-    final_grade: final_grade
-  controls:
-    - gpa
-    - prior_exp_years
-    - year_of_study
-    - study_hours_week
-    - task_time_min
-    - task_difficulty
-
-  ct_items: []                          # optional item-level columns of the CT test (enables Cronbach's alpha)
-
-instrument:
-  critical_thinking_test: "TBD (validated test or rubric)"   # fill in once chosen
-  ct_score_range: [0, 100]
-
-analysis:
-  alpha: 0.05
-  alternative_primary: greater          # H1 for RQ3: beta_mode > 0 (one-sided)
-  confidence_level: 0.95
+study:
+  dataset: "ProgFeed (UMass ML4ED Lab, CC BY 4.0)"
+  source_csv: data/raw/progfeed/all_submissions_consolidated.csv
+  expected_sha256: "228124c59a5b5a87dec983b43099ec31abe6ca1dcfba45e3aaddc3d83382895b"
+  randomized_labs: ["lab05", "lab06", "lab07", "lab09"]
+  arms: ["no_feedback", "tc", "nl"]
+  primary_contrast: ["nl", "no_feedback"]
+  secondary_contrasts:
+    - ["tc", "no_feedback"]
+    - ["nl", "tc"]
   multiple_testing_correction: holm
-  primary_model: ols
-  reference_mode: solution              # baseline group for the mode comparison
-  null_model_controls_only: true        # report delta R^2 vs controls-only model
+  bootstrap_resamples: 5000
+  confidence_level: 0.95
+  processed_dir: data/processed
+  figures_dir: reports/figures
 
-# Guardrail thresholds from the methodology card
-guardrails:
-  min_cronbach_alpha: 0.70
-  max_missing_share: 0.10
-  max_vif: 5.0
-  min_sample_size: 100                  # a priori power analysis (f2=0.15, power=0.80)
-  require_anonymized: true
-  max_error_rate: 0.05                  # W7/W8 benchmark guardrail: HTTP/runtime error rate < 5%
+results:
+  output_dir: results
+  pipeline_log: results/pipeline_run.log
+  summary_json: results/progfeed_summary.json
 
-# W7-W9 local aggregation benchmark over the public ProgFeed data (Task 3)
+# Supplementary local ETL aggregation benchmark over actual ProgFeed rows
 benchmark:
   source_data_path: data/raw/progfeed/all_submissions_consolidated.csv
   raw_log_path: data/raw/test_run.jsonl
@@ -71,9 +42,9 @@ benchmark:
   figures_dir: reports/figures
   warmup_runs_per_level: 5
   benchmark_runs_per_level: 30
-  load_levels_rows: [100, 250, 500, 1000, 2500, 5000]
+  load_levels_rows: [100, 250, 500, 1000, 1500, 2000, 2500, 5000, 10000, 17385]
   variants:
     - Baseline (Python row loop)
-    - Proposed (pandas groupby)
+    - Alternative (pandas groupby)
   bootstrap_resamples: 2000
-  iqr_multiplier: 1.5                   # non-destructive outlier detection threshold (1.5x IQR)
+  iqr_multiplier: 1.5

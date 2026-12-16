@@ -1,0 +1,30 @@
+{
+  "random_seed": 42,
+  "bootstrap_resamples": 5000,
+  "randomized_labs": [
+    "lab05",
+    "lab06",
+    "lab07",
+    "lab09"
+  ],
+  "total_student_lab_units": 803,
+  "unique_students_in_randomized_labs": 211,
+  "total_failed_first_units": 280,
+  "unique_students_in_failed_first": 157,
+  "distinct_arms_per_student_counts": {
+    "1": 2,
+    "2": 18,
+    "3": 191
+  },
+  "balance_failed_first_chi2": 0.39453299760216154,
+  "balance_failed_first_p": 0.8209718161519719,
+  "balance_first_score_failed_anova_F": 0.806961827516025,
+  "balance_first_score_failed_anova_p": 0.4472578244323388,
+  "environment": {
+    "os": "Windows-11",
+    "architecture": "AMD64",
+    "python_version": "3.13.13",
+    "numpy_version": "2.4.4",
+    "pandas_version": "3.0.2"
+  }
+}

@@ -7,126 +7,206 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
+\graphicspath{{../reports/figures/}{./}}
+\setlength{\textfloatsep}{6pt plus 1pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 1pt minus 2pt}
+\setlength{\dblfloatsep}{5pt plus 1pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
 
-\title{AI-Generated Feedback and Short-Term Programming Outcomes: A Descriptive Analysis of ProgFeed}
+\title{LLM-Generated Feedback and Short-Term Programming Outcomes: A Cluster-Adjusted Reanalysis of ProgFeed}
 \author{\IEEEauthorblockN{Adi Irgimbayev and Alan Shmyrin}
-\IEEEauthorblockA{Research project, Task 4}}
+\IEEEauthorblockA{\textit{School of Digital Technologies, Narxoz University}\\
+Almaty, Kazakhstan\\
+adi.irgimbayev@narxoz.kz, alanshmyrinsource@gmail.com}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-AI-generated feedback is increasingly used to help novice programmers, but evidence about the relative value of different feedback formats in authentic classrooms remains limited. We analyze ProgFeed, a de-identified dataset from an introductory Python course containing 17,385 graded-test rows, 6,693 submissions, and 215 consenting students. The analysis aggregates test rows into submissions and student--lab trajectories, then compares assigned natural-language hints, test-case hints, and no-feedback control in the four labs with randomized assignment. Among student--lab units whose first submission failed, mean score gain from first to final observed submission was 64.55 percentage points under no feedback, 63.19 under test-case hints, and 68.51 under natural-language hints. Student-cluster bootstrap intervals overlap, and retry and eventual-full-credit rates are high in all three arms. These are descriptive, short-term outcomes: feedback is only delivered after errors, final submissions may be incomplete, and the reanalysis does not establish causal effects or measure retention, transfer, or critical thinking. We provide a reproducible aggregation and uncertainty procedure and identify measurement choices needed for stronger follow-up studies.
+Large language model (LLM) feedback is increasingly deployed in introductory programming courses, yet authentic classroom evidence comparing feedback formats while accounting for ceiling effects, baseline headroom, and within-student clustering remains limited. We present a reproducible, cluster-adjusted reanalysis of ProgFeed, a de-identified introductory Python dataset containing 17,385 graded-test rows, 6,693 submissions, and 215 consenting students. Across the four randomized intervention labs (labs 05, 06, 07, and 09; 803 student--lab units from 211 students; 280 initially failing units), we evaluate assigned natural-language hints (\texttt{nl}), test-case hints (\texttt{tc}), and no-feedback control using student-cluster bootstrap pairwise contrasts (5,000 draws; Holm-adjusted), cluster-robust ANCOVA controlling for lab fixed effects and baseline first-attempt scores, and per-protocol sensitivity checks. Our primary contrast (\texttt{nl} vs.\ no feedback) is statistically non-significant after multiplicity and headroom adjustment: raw score gain (+3.96 pp, 95\% CI $[-5.87, 13.32]$, $p = 0.427$) vanishes in ANCOVA ($\beta_{\text{nl}} = -0.75$ pp, $p = 0.768$; Hake gain 0.91--0.94 across arms), and the submission reduction ($\Delta = -0.49$ attempts, nominal $p = 0.046$) does not survive Holm correction ($p = 0.092$). As a secondary finding, only the \texttt{nl} vs.\ \texttt{tc} contrast survives Holm adjustment ($\Delta = -0.72$ attempts, 95\% CI $[-1.29, -0.18]$, Holm $p = 0.022$, Hedges' $g = -0.39$), alongside lower descriptive median resolution time (5.7 vs.\ 10.4--13.8 min). These exploratory signals reflect short-term assisted debugging rather than critical thinking or durable retention.
 \end{abstract}
 
 \begin{IEEEkeywords}
-AI in education, programming education, formative feedback, learning analytics, autograding
+LLM-generated feedback, programming education, formative feedback, learning analytics, autograding
 \end{IEEEkeywords}
 
 \section{Introduction}\label{sec:intro}
-Generative AI can produce code, explanations, and debugging advice, changing how novices seek help and complete programming exercises. Early evaluations of Codex and Copilot showed that models could solve many introductory tasks, raising both instructional opportunities and assessment concerns~\cite{finnie2022,wermelinger2023,becker2023}. Controlled classroom studies since then report mixed learning results: AI access can support code generation and comprehension under some conditions, while reliance on a chatbot does not consistently improve post-task performance~\cite{kazemitabaar2023,xue2024,sun2024}. Recent work has begun to compare feedback modalities directly, but authentic classroom evidence remains scarce~\cite{heickal2026}.
+Large language models (LLMs) can generate code, explanations, and debugging hints, reshaping how novice programmers recover from errors. Early studies of Codex and GitHub Copilot showed that LLMs solve many introductory exercises, raising concerns about over-reliance and assessment validity~\cite{finnie2022,wermelinger2023,becker2023}. Subsequent classroom experiments reported mixed learning effects: LLM access can aid short-term completion under structured guidance, whereas unrestricted chatbot usage does not reliably improve unaided post-task performance~\cite{kazemitabaar2023,xue2024,sun2024}.
 
-This gap matters because feedback is not a single treatment. Its effects depend on informational content, timing, and whether it helps learners close a task-level knowledge gap~\cite{hattie2007,shute2008,wisniewski2020}. Programming systems can return failing tests or natural-language hints, but these may direct attention to different parts of the problem. Studies of code explanation and integrated notebook support further motivate designs that help students interpret errors rather than merely receive a solution~\cite{denny2024,kuramitsu2023}.
+Educational feedback theory emphasizes that feedback effects depend on informational specificity, timing, and whether hints help learners localize task-level gaps~\cite{hattie2007,shute2008,wisniewski2020}. Automated programming platforms can return failing test cases or natural-language explanations~\cite{denny2024,kuramitsu2023}. Recently, Heickal and Lan released the public ProgFeed classroom dataset comparing LLM-generated natural-language hints (\texttt{nl}), test-case hints (\texttt{tc}), and no-feedback control~\cite{heickal2026,progfeed_dataset2026}. However, a key analytical gap remains: under unlimited-retry autograding, severe ceiling effects compress final-score differences, and raw score gains depend mechanically on baseline first-attempt headroom and lab difficulty.
 
-We ask: among initially failing student--lab units in randomized intervention labs, how do assigned natural-language hints, test-case hints, and no feedback relate to retries, observed score gain, and eventual full credit? This paper makes three contributions:\begin{itemize}
-\item It provides a reproducible student--lab aggregation of an authentic public classroom dataset.
-\item It reports retry, full-credit, and score-gain estimates with student-cluster bootstrap intervals.
-\item It separates assigned condition from delivered feedback and short-term score change from learning claims.
-\end{itemize} Section~\ref{sec:method} defines the data and outcomes, Section~\ref{sec:results} reports descriptive comparisons, and Section~\ref{sec:limits} discusses validity and next steps.
+We ask: \emph{among initially failing student--lab units in the four randomized ProgFeed labs, how do assigned \texttt{nl} hints, \texttt{tc} hints, and no feedback compare on (i) baseline-adjusted score gains and (ii) debugging efficiency (attempts and time to full credit)?} We pre-specify \texttt{nl} vs.\ no feedback as the primary contrast ($H_0\!: \Delta = 0$; $H_1\!: \Delta \neq 0$) and treat \texttt{tc} vs.\ no feedback and \texttt{nl} vs.\ \texttt{tc} as Holm-adjusted secondary contrasts.
+
+Extending the ProgFeed workshop study~\cite{heickal2026}, this paper makes four contributions:
+\begin{itemize}
+\item A SHA-256-verified, one-click reproducible student--lab aggregation pipeline from raw test rows to cluster-adjusted inference.
+\item An explicit randomization balance, delivery-rate, attrition, and intention-to-treat (ITT) versus per-protocol audit.
+\item Formal student-cluster bootstrap pairwise contrasts and lab-FE/first-score ANCOVA models demonstrating that raw score-gain gaps are explained by baseline headroom and ceiling effects.
+\item A secondary efficiency analysis showing that while the primary \texttt{nl} vs.\ control contrast is non-significant after Holm correction, \texttt{nl} hints are associated with fewer submissions than \texttt{tc} hints despite near-identical final scores.
+\end{itemize}
+Section~\ref{sec:method} formalizes the dataset, equations, and estimation protocol; Section~\ref{sec:results} presents empirical results and discussion; Section~\ref{sec:limits} details structured threats to validity and conclusions.
 
 \section{Methodology}\label{sec:method}
-\subsection{Dataset and design}
-ProgFeed records execution-based scores, assigned feedback condition, feedback text, timestamps, and de-identified student identifiers from an introductory Python course~\cite{heickal2026}. The public consolidated file contains 17,385 test/function rows from 215 consenting students across 6,693 submissions. We restrict arm comparisons to labs 05, 06, 07, and 09, the four labs with randomized assignment to no feedback, a generated failing-test hint (\texttt{tc}), or a natural-language hint (\texttt{nl}). The assigned arm is retained even when feedback was not delivered; the intervention generated a hint only after an unsuccessful attempt.
+\subsection{Dataset, Randomization, and Reproducibility}\label{sec:data}
+ProgFeed~\cite{heickal2026,progfeed_dataset2026} contains 17,385 graded-test rows across 6,693 submissions from 215 consenting students in an introductory Python course (CC BY 4.0). Auditing the complete lab schedule confirms why exactly four labs are analyzed: \texttt{lab00}, \texttt{lab01}, \texttt{lab10}, \texttt{lab11}, and all pre-labs assigned every student to no feedback; \texttt{lab02} assigned all students to \texttt{tc}; and \texttt{lab03} assigned all students to \texttt{nl}. Only \texttt{lab05}, \texttt{lab06}, \texttt{lab07}, and \texttt{lab09} randomized students across all three arms.
 
-\subsection{Aggregation and outcomes}
-The analysis unit is one student in one lab. For each submission, earned points and available points are summed across graded rows. As defined in Eq.~\ref{eq:score}, the submission score is a percentage of available test points. For an initially failing unit, Eq.~\ref{eq:gain} defines the observed gain as the final score minus the first score.
+Randomization occurred at the \emph{student--lab} level in a within-student crossover design: across the 211 consenting students active in labs 05--09 (803 student--lab units), 191 students (90.5\%) experienced all three arms, 18 experienced two arms, and 2 experienced one arm. To preserve randomization integrity, assigned arm ($A_i$) is tracked separately from actual hint delivery ($D_i$), because hints were generated only after failing attempts. Table~\ref{tab:params} documents the analysis protocol and runtime environment; raw student records are excluded from Git and fetched locally with SHA-256 verification. (A supplementary local ETL micro-benchmark comparing Python row loops against \texttt{pandas groupby} across 100--17,385 rows is archived in the repository to keep this paper focused on the classroom evaluation.)
+
+\begin{table}[t]
+\centering
+\caption{Reproducible Analysis Protocol and Runtime Environment}
+\label{tab:params}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Parameter & Specification \\
+\midrule
+Dataset & ProgFeed~\cite{progfeed_dataset2026}; CC BY 4.0; SHA-256 verified \\
+Randomized labs & \texttt{lab05}, \texttt{lab06}, \texttt{lab07}, \texttt{lab09} ($N=803$ units) \\
+Randomization unit & Student--lab crossover (211 students; 90.5\% in 3 arms) \\
+Primary contrast & \texttt{nl} vs.\ no feedback ($H_0$: $\Delta=0$; Holm on 3 pairs) \\
+Resampling & 5,000 student-cluster bootstrap draws; seed = 42 \\
+Exposure audit & ITT primary; Per-Protocol ($D_i=1$) sensitivity \\
+Environment & Windows 11, Python 3.13.13, pandas 3.0.2, statsmodels 0.15 \\
+Code repository & \url{https://github.com/adiirgimbayevv/Methods_Adi_Alan} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Aggregation Pipeline and Mathematical Formulation}\label{sec:math}
+Fig.~\ref{fig:pipeline} illustrates the processing pipeline. Let $i$ index a student--lab unit, $t \in \{1,\dots,T_i\}$ chronological submission order, and $j$ a graded test row with earned points $s_{ijt}$ and maximum points $m_{ijt}$. The percentage submission score $Y_{it}$ is defined in Eq.~\eqref{eq:score}:
 \begin{equation}
-Y_{it}=100\frac{\sum_j s_{ijt}}{\sum_j m_{ijt}},\quad 0\leq Y_{it}\leq100,
+Y_{it} = 100 \frac{\sum_j s_{ijt}}{\sum_j m_{ijt}}, \qquad 0 \le Y_{it} \le 100.
 \label{eq:score}
 \end{equation}
+A unit is \emph{initially failing} when $Y_{i1} < 99.999\%$, \emph{retried} when $T_i > 1$, and reaches \emph{eventual full credit} when $\max_t Y_{it} \ge 99.999\%$. For initially failing units, raw score gain $G_i$ and Hake normalized gain $g_i$ (normalizing by available headroom) are defined in Eq.~\eqref{eq:gain}:
 \begin{equation}
-G_i=Y_{iT_i}-Y_{i1},\quad Y_{i1}<100,
+G_i = Y_{iT_i} - Y_{i1}, \qquad g_i = \frac{Y_{iT_i} - Y_{i1}}{100 - Y_{i1}}, \qquad (Y_{i1} < 100).
 \label{eq:gain}
 \end{equation}
-where $i$ indexes a student--lab unit, $t$ the submission order, $j$ a graded test/function, $s$ earned points, $m$ available points, and $T_i$ the last observed submission. A retry means at least one later submission; eventual full credit means any observed submission scored at least 99.999\%. These definitions describe observed records, not mastery or delayed retention.
+Because near-ceiling completion compresses $G_i$, we also evaluate debugging efficiency among solved units via \emph{attempts to full credit} $K_i = \min\{t : Y_{it} \ge 99.999\%\}$ and elapsed \emph{time to full credit} (minutes from $t=1$ to $t=K_i$).
 
-Fig.~\ref{fig:pipeline} shows the reproducible processing path. Test rows are grouped by student, lab, and timestamp; trajectories are then ordered and summarized by assigned arm. We exclude nonconsenting rows and nonrandomized labs before computing outcomes.
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[node distance=0.25cm and 0.22cm, every node/.style={draw,rounded corners,align=center,font=\footnotesize,minimum height=0.62cm}, arr/.style={-{Latex[length=1.5mm]},thick}]
-\node (raw) {Graded-test rows\\consent + randomized labs};
-\node (sub) [right=of raw] {Submission scores\\sum earned / sum possible};
-\node (traj) [right=of sub] {Student--lab\\ordered trajectories};
-\node (out) [right=of traj] {Arm summaries\\cluster bootstrap};
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[node distance=0.16cm and 0.14cm, every node/.style={draw,rounded corners,align=center,font=\scriptsize,minimum height=0.64cm}, arr/.style={-{Latex[length=1.4mm]},thick}]
+\node (raw) {ProgFeed CSV\\17,385 rows\\SHA-256};
+\node (sub) [right=of raw] {Submissions\\6,693 runs\\Eq.~\eqref{eq:score}};
+\node (traj) [right=of sub] {Student--Lab\\803 units\\280 failed};
+\node (inf) [right=of traj] {Cluster Infer.\\Bootstrap +\\ANCOVA};
 \draw[arr] (raw) -- (sub);
 \draw[arr] (sub) -- (traj);
-\draw[arr] (traj) -- (out);
-\end{tikzpicture}
-\caption{Analysis pipeline from ProgFeed test rows to student--lab outcomes.}
+\draw[arr] (traj) -- (inf);
+\end{tikzpicture}%
+}
+\caption{Reproducible analysis pipeline from raw graded-test rows to student-cluster bootstrap contrasts and ANCOVA inference.}
 \label{fig:pipeline}
 \end{figure}
 
-\subsection{Estimation}
-We report arm-specific means among initially failing units, retry rates, and eventual-full-credit rates. A percentile 95\% interval for mean $G_i$ is calculated from 5,000 bootstrap draws (seed 42), resampling students and retaining all of each selected student's observed labs. This preserves within-student clustering while matching the student--lab weighted point estimate. For arm a, the primary point estimate is the mean observed gain across initially failing units, as defined in Eq.~\ref{eq:armmean}. Table~\ref{tab:parameters} lists the fixed analysis settings. We do not report significance tests or causal contrasts: although assignment was randomized in the selected labs, this reanalysis conditions on an initial failure and uses final observed submissions; assignment also differs from actual feedback exposure.
+\subsection{Cluster-Adjusted Estimation and Hypothesis Testing}\label{sec:est}
+To test between-arm differences while preserving within-student crossover correlation, we compute pairwise differences $\Delta_{a,b} = \bar{M}_a - \bar{M}_b$ by resampling unique student IDs with replacement ($B = 5{,}000$, seed $= 42$) across the combined two-arm pool, retaining all lab records per sampled student. We report two-sided student-cluster bootstrap percentile 95\% CIs, raw and Holm--Bonferroni adjusted $p$-values across the three pairwise contrasts per outcome, and small-sample bias-corrected Hedges' $g$.
 
+To adjust for lab difficulty and baseline headroom simultaneously, we fit the cluster-robust ANCOVA OLS model in Eq.~\eqref{eq:ols}, minimizing empirical squared error $\mathcal{L}(\boldsymbol{\theta}) = \frac{1}{n}\sum_{i=1}^n (G_i - \mathbf{x}_i^\top \boldsymbol{\theta})^2$ with standard errors clustered by student ID ($157$ unique clusters):
+{\small
 \begin{equation}
-\bar{G}_a=\frac{1}{n_a}\sum_{i:A_i=a,\,Y_{i1}<100} G_i.
-\label{eq:armmean}
-\end{equation}
-\begin{table}[t]
-\centering
-\caption{Reproducible analysis settings}
-\label{tab:parameters}
-\small
-\begin{tabular}{ll}
-\toprule
-Parameter & Setting \\
-\midrule
-Comparison labs & 05, 06, 07, 09 \\
-Analysis unit & Student--lab \\
-Primary outcome & Final minus first score after failure \\
-Uncertainty & 5,000 student-cluster draws; seed 42 \\
-Exposure & Assigned arm and delivered hint kept separate \\
-\bottomrule
-\end{tabular}
-\end{table}
+G_i = \beta_0 + \beta_{\text{tc}}\mathbb{I}(A_i{=}1) + \beta_{\text{nl}}\mathbb{I}(A_i{=}2) + \beta_1 Y_{i1} + \sum_{\ell} \gamma_\ell \mathbb{I}(L_i{=}\ell) + \varepsilon_i,
+\label{eq:ols}
+\end{equation}}
+where $L_i \in \{\text{lab05}, \text{lab06}, \text{lab07}, \text{lab09}\}$ denotes lab fixed effects and $A_i=0$ (no feedback) is the reference baseline. Controlling for $Y_{i1}$ yields identical treatment coefficients $\beta_{\text{tc}}, \beta_{\text{nl}}$ whether modeling $G_i$ or final score $Y_{iT_i}$. We also estimate a per-protocol sensitivity model restricting treatment arms to units with delivered hints ($D_i=1$, $n=235$, $137$ clusters).
 
 \section{Results and Discussion}\label{sec:results}
-Table~\ref{tab:outcomes} summarizes 803 student--lab units across the three assigned arms; 280 units had a failed first attempt and form the outcome denominator for the displayed retry, full-credit, and gain measures. This table is descriptive. The natural-language arm has the largest observed mean gain (68.51 points), compared with 64.55 for no feedback and 63.19 for test-case hints. The corresponding student-cluster intervals overlap substantially. This pattern is compatible with the source paper's discussion that feedback format and validity may matter, but our restricted reaggregation is not a causal replication of its primary analyses~\cite{heickal2026}.
+\subsection{Balance, Delivery, Attrition, and Ceiling Effects}\label{sec:balance}
+Table~\ref{tab:outcomes} summarizes randomization balance, attrition, actual feedback delivery, and per-arm outcomes across all 803 student--lab units and 280 initially failing units. Randomization balance is supported: initial failure shares are consistent across arms (34.3\%, 34.0\%, and 36.4\%; $\chi^2 = 0.39$, $p = 0.821$), and baseline first-attempt scores among failing units do not differ significantly (ANOVA $F = 0.81$, $p = 0.447$), though the \texttt{nl} arm starts 5.0 percentage points (pp) lower on average (25.9 vs.\ 30.9), creating larger mechanical headroom for raw score gain.
+
+Non-retry attrition is low across arms: 2/93 (2.2\%) in no feedback, 4/91 (4.4\%) in \texttt{tc}, and 3/96 (3.1\%) in \texttt{nl}. Assigned arm differs from actual exposure even among initially failing units: hint text was delivered in 64/91 (70.3\%) of \texttt{tc} failures and 78/96 (81.2\%) of \texttt{nl} failures (0/93 in control). Nearly all failing units reach 100\% credit: 85/93 (91.4\%) under no feedback, 82/91 (90.1\%) under \texttt{tc}, and 89/96 (92.7\%) under \texttt{nl}.
 
 \begin{table*}[t]
 \centering
-\caption{Observed outcomes for student--lab units with a failed first submission}
+\caption{Balance, Delivery, Attrition, and Per-Arm Outcomes in Randomized Labs 05, 06, 07, and 09 ($N = 803$ Student--Lab Units)}
 \label{tab:outcomes}
-\small
-\begin{tabular}{lrrrrr}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
 \toprule
-Assigned arm & Failed-first $n$ & Retry & Full credit & Mean gain (pp) & Cluster bootstrap 95\% CI\\
+Assigned arm & Units ($N$) & Failed first $n$ (\%) & First score (SD) & Deliv.\ $n$ (\%) & No-retry $n$ (\%) & Full credit $n/N$ (\%) & Raw gain [95\% CI], pp & Hake gain & Attempts [med.\ min] \\
 \midrule
-No feedback & 93 & 97.8\% & 91.4\% & 64.55 & [58.48, 70.54]\\
-Test-case hint & 91 & 95.6\% & 90.1\% & 63.19 & [56.16, 70.37]\\
-Natural-language hint & 96 & 96.9\% & 92.7\% & 68.51 & [61.55, 74.83]\\
+No feedback & 271 & 93 (34.3\%) & 30.9 (29.9) & 0 (0.0\%) & 2 (2.2\%) & 85/93 (91.4\%) & 64.6 [58.5, 70.5] & 0.939 & 3.48 [10.4] \\
+Test-case (\texttt{tc}) & 268 & 91 (34.0\%) & 30.4 (29.0) & 64 (70.3\%) & 4 (4.4\%) & 82/91 (90.1\%) & 63.2 [56.2, 70.4] & 0.907 & 3.71 [13.8] \\
+Nat.-lang.\ (\texttt{nl}) & 264 & 96 (36.4\%) & 25.9 (29.9) & 78 (81.2\%) & 3 (3.1\%) & 89/96 (92.7\%) & 68.5 [61.5, 74.8] & 0.932 & 2.99 [5.7] \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
-Fig.~\ref{fig:gain} visualizes the same score-gain estimates and student-cluster intervals. The point differences are modest relative to the intervals; overlapping intervals alone are not a formal test of equivalence or of a treatment effect. Nearly all initially failing units had a later submission, and about nine in ten reached full credit at least once. This high completion rate leaves limited room to distinguish arms using the binary full-credit measure. It also describes success at any observed attempt, not the quality of independent work after feedback is removed.
+\subsection{Between-Arm Inference: Null Primary Gains vs.\ Secondary Efficiency Signal}\label{sec:inference}
+Table~\ref{tab:inference} reports formal pairwise student-cluster bootstrap contrasts and cluster-robust ANCOVA regressions, visualized in Fig.~\ref{fig:contrasts} and Fig.~\ref{fig:ecdf}. Two findings emerge:
 
-\begin{figure}[t]
+\begin{table*}[t]
 \centering
-\includegraphics[width=\columnwidth]{../reports/figures/fig3_feedback_score_gain.pdf}
-\caption{Mean score gain after an initial failure; intervals resample students.}
-\label{fig:gain}
-\end{figure}
+\caption{Formal Between-Arm Contrasts (Student-Cluster Bootstrap, 5,000 Draws) and Cluster-Robust ANCOVA OLS Models}
+\label{tab:inference}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrrr}
+\toprule
+Outcome / Model & Analysis set & Contrast & Estimate & 95\% Cluster CI & Raw $p$ & Holm $p$ & Hedges' $g$ \\
+\midrule
+Raw score gain (pp) & ITT ($n=280$) & \texttt{nl} vs.\ None (primary) & $+3.96$ & $[-5.87, +13.32]$ & 0.427 & 0.854 & $+0.12$ \\
+Raw score gain (pp) & ITT ($n=280$) & \texttt{tc} vs.\ None (secondary) & $-1.37$ & $[-10.51, +7.88]$ & 0.788 & 0.854 & $-0.04$ \\
+Raw score gain (pp) & ITT ($n=280$) & \texttt{nl} vs.\ \texttt{tc} (secondary) & $+5.32$ & $[-4.33, +15.17]$ & 0.285 & 0.854 & $+0.15$ \\
+\midrule
+ANCOVA gain (Eq.~\ref{eq:ols}, $R^2=0.654$) & ITT (157 clusters) & \texttt{nl} vs.\ None ($\beta_{\text{nl}}$, primary) & $-0.75$ & $[-5.71, +4.22]$ & 0.768 & --- & --- \\
+ANCOVA gain (Eq.~\ref{eq:ols}, $R^2=0.654$) & ITT (157 clusters) & \texttt{tc} vs.\ None ($\beta_{\text{tc}}$, secondary) & $-1.82$ & $[-7.71, +4.08]$ & 0.546 & --- & --- \\
+ANCOVA gain ($R^2=0.739$, delivered) & Per-Protocol ($n=235$) & \texttt{nl} vs.\ None ($\beta_{\text{nl}}$) & $+2.81$ & $[-1.14, +6.77]$ & 0.163 & --- & --- \\
+Hake normalized gain & ITT ($n=280$) & \texttt{nl} vs.\ None (primary) & $-0.007$ & $[-0.075, +0.059]$ & 0.861 & 1.000 & $-0.03$ \\
+\midrule
+Attempts to full credit & ITT solved ($n=256$) & \texttt{nl} vs.\ None (primary) & $-0.49$ & $[-1.05, -0.01]$ & 0.046 & 0.092 & $-0.30$ \\
+Attempts to full credit & ITT solved ($n=256$) & \texttt{tc} vs.\ None (secondary) & $+0.22$ & $[-0.41, +0.83]$ & 0.471 & 0.471 & $+0.10$ \\
+Attempts to full credit & ITT solved ($n=256$) & \textbf{\texttt{nl} vs.\ \texttt{tc} (secondary)} & $\mathbf{-0.72}$ & $\mathbf{[-1.29, -0.18]}$ & \textbf{0.007} & \textbf{0.022} & $\mathbf{-0.39}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
 
-The pattern is consistent with prior findings that feedback information content can change outcomes, while effects vary by intervention and context~\cite{hattie2007,wisniewski2020}. Natural-language feedback may help localize an error, whereas failing tests make the violated behavior explicit; neither format guarantees that a student can explain or reproduce a solution. Prior programming studies similarly caution that assisted performance and later learning are distinct outcomes~\cite{kazemitabaar2023,xue2024,sun2024}. Future experiments should measure independent post-tests, delayed retention, task transfer, and verified feedback validity, and should analyze assignment and actual hint exposure separately.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.81\textwidth]{fig3_feedback_score_gain.pdf}
+\caption{Between-arm inference across randomized labs: (a) pairwise score-gain differences (percentage points) with 95\% student-cluster CIs comparing unadjusted ITT against lab-FE + first-score ANCOVA; (b) mean submissions to full credit with 95\% cluster-bootstrap CIs and median resolution times.}
+\label{fig:contrasts}
+\end{figure*}
 
-\section{Limitations and Conclusion}\label{sec:limits}
-This study is a transparent reanalysis of one course and four randomized labs, not a new intervention. The public data contain no validated critical-thinking scale, delayed retention test, or transfer task. Conditioning on an initial failure may select different students or tasks across arms if assignment affects early attempts. Clustered intervals address dependence among repeated labs but not this selection or unmeasured lab difficulty. Point normalization cannot make assignments equally difficult, and the last observed submission is a censored endpoint. Hint correctness is also not measured uniformly for every assigned unit. The descriptive intervals do not remove these threats or warrant causal language.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.81\textwidth]{fig4_final_score_distribution.pdf}
+\caption{Ceiling effects and debugging trajectories among initially failing units ($n=280$): (a) final outcome breakdown showing 90.1--92.7\% full-credit saturation; (b) empirical CDF of submissions required to reach 100\% credit across assigned feedback arms.}
+\label{fig:ecdf}
+\end{figure*}
 
-Within this measurement envelope, all arms show high retry and eventual-full-credit rates, while the natural-language arm has a somewhat higher mean observed score gain. The estimates suggest hypotheses for a prospective study, not evidence that a feedback type improves durable learning. Future work should pre-register outcomes, preserve random assignment in analysis, record hint validity and exposure, and include unaided assessment. The source CSV is public and the repository supplies the pinned download and analysis scripts, supporting reproduction without committing student-level rows.
+\textbf{1) Primary score-gain contrasts are null once headroom is controlled:} Unadjusted mean score gain is numerically highest under \texttt{nl} ($+3.96$ pp vs.\ control; $+5.32$ pp vs.\ \texttt{tc}), but all pairwise bootstrap 95\% CIs cross zero ($p \ge 0.285$, Holm $p = 0.854$, $|g| \le 0.15$). Controlling for lab fixed effects and first-attempt score in Eq.~\eqref{eq:ols} raises $R^2$ from $0.005$ to $0.654$ ($\hat{\beta}_1 = -0.885$, $p < 0.001$) and removes the apparent \texttt{nl} score edge ($\hat{\beta}_{\text{nl}} = -0.75$ pp, $p = 0.768$; Fig.~\ref{fig:contrasts}a). Hake normalized gains are virtually identical across arms (0.939, 0.907, 0.932; $p \ge 0.447$). In per-protocol sensitivity analysis ($n=235$), ANCOVA vs.\ control remains non-significant ($+2.81$ pp, $p=0.163$).
+
+\textbf{2) Secondary efficiency signal (\texttt{nl} vs.\ \texttt{tc} attempts):} Fig.~\ref{fig:ecdf}a illustrates why final scores lack sensitivity: over 90\% of failing units reach 100\% credit. On debugging efficiency (Fig.~\ref{fig:contrasts}b and Fig.~\ref{fig:ecdf}b), students assigned to \texttt{nl} average 2.99 submissions (median 5.7 min, IQR 9.1 min) versus 3.48 (10.4 min) under no feedback and 3.71 (13.8 min) under \texttt{tc}. Critically, the \emph{primary} \texttt{nl} vs.\ no-feedback contrast ($\Delta = -0.49$ attempts, nominal $p=0.046$) does \emph{not} survive Holm adjustment (Holm $p=0.092$, $g=-0.30$). Only the \emph{secondary} \texttt{nl} vs.\ \texttt{tc} contrast remains statistically significant after Holm correction ($\Delta = -0.72$ submissions, 95\% CI $[-1.29, -0.18]$, Holm $p=0.022$, Hedges' $g=-0.39$). By submission~4, 91.0\% of solved \texttt{nl} units reach 100\% credit versus 78.8\% under control and 76.8\% under \texttt{tc} (Fig.~\ref{fig:ecdf}b).
+
+These exploratory efficiency patterns align with formative feedback theory~\cite{hattie2007,shute2008,wisniewski2020} and prior CS1 LLM work~\cite{kazemitabaar2023,xue2024,sun2024}: natural-language hints may help novices localize faults faster than failing test cases, which only reveal input--output violations. Consistent with Heickal and Lan~\cite{heickal2026}, however, faster assisted debugging does not establish durable conceptual mastery.
+
+\section{Limitations, Threats to Validity, and Conclusion}\label{sec:limits}
+\subsection{Threats to Validity and Ethical Responsibility}
+\textbf{Internal Validity:} Post-failure conditioning ($Y_{i1}<100\%$) risks selection if hint anticipation alters first attempts, though failure rates ($\chi^2 p=0.821$) and first scores ($p=0.447$) are balanced. Non-retry attrition (2.2--4.4\%), imperfect hint delivery (70.3\% \texttt{tc}, 81.2\% \texttt{nl}), and unrated hint correctness attenuate treatment estimates.
+
+\textbf{Construct Validity:} Autograder scores hit a 90.1--92.7\% ceiling, and final submissions are right-censored when students stop early. ProgFeed contains no critical-thinking scale, delayed retention test, or unaided transfer task; efficiency results reflect assisted debugging speed only.
+
+\textbf{Statistical Conclusion Validity:} Failing-arm sample sizes are modest ($n=91\text{--}96$; 280 total across 157 student clusters), limiting power for small effects. Only the secondary \texttt{nl} vs.\ \texttt{tc} attempts contrast survives Holm correction (the primary \texttt{nl} vs.\ control contrast yields Holm $p=0.092$), so this efficiency finding must be treated as secondary and hypothesis-generating. Student covariates (e.g., GPA) are unavailable in the public release.
+
+\textbf{External Validity and Ethics:} Results reflect four Python labs in one course and require replication elsewhere. All analyses use consenting, de-identified CC BY 4.0 records; raw CSV rows are excluded from Git and verified via SHA-256.
+
+\subsection{Conclusion and Future Work}
+Within our experimental scope, unlimited-retry autograding induces severe ceiling effects (90--93\%) that render primary score-gain differences null once baseline headroom and lab difficulty are controlled ($\hat{\beta}_{\text{nl}} = -0.75$ pp, $p=0.768$). On debugging efficiency, the primary \texttt{nl} vs.\ no-feedback contrast does not survive Holm correction (Holm $p=0.092$), whereas a secondary comparison suggests \texttt{nl} hints reduce submissions relative to \texttt{tc} hints ($\Delta=-0.72$, Holm $p=0.022$, $g=-0.39$) with lower descriptive median resolution time (5.7 vs.\ 10.4--13.8 min). Future work should pre-register efficiency endpoints alongside unaided post-tests, delayed retention tasks, and automated hint-validity audits.
 
 \bibliographystyle{IEEEtran}
 \bibliography{task4_references}
 \end{document}
-

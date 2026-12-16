@@ -1,0 +1,144 @@
+ProgFeed Reanalysis Pipeline Run — UTC 2026-12-16T06:14:11.196458+00:00
+Python 3.13.13 | OS Windows-11
+[SKIP] Raw ProgFeed dataset already present: data\raw\progfeed\all_submissions_consolidated.csv
+
+========================================================================
+[STEP] 2/6 Run ProgFeed statistical analysis & ANCOVA inference -> src/analyze_progfeed.py
+========================================================================
+Randomized-lab student-lab units : 803 (211 unique students)
+Initially failing units          : 280
+
+=== 1. Per-Arm Summary ===
+feedback_type  student_lab_units  first_attempt_failed  failed_first_rate  first_score_mean_failed  attrition_no_retry_rate  feedback_delivery_rate_among_failed  eventual_full_pass_rate_after_first_failure  mean_score_gain_pp_after_first_failure  mean_normalized_gain_after_first_failure  median_attempts_to_full_pass
+  no_feedback                271                    93              0.343                   30.932                    0.022                                0.000                                        0.914                                  64.552                                     0.939                         3.000
+           tc                268                    91              0.340                   30.366                    0.044                                0.703                                        0.901                                  63.187                                     0.907                         3.000
+           nl                264                    96              0.364                   25.938                    0.031                                0.812                                        0.927                                  68.507                                     0.932                         3.000
+
+=== 2. Pairwise Contrasts (Student-Cluster Bootstrap & Holm) ===
+              outcome                      analysis_set contrast_role arm_a       arm_b  diff_a_minus_b  ci95_low  ci95_high  p_boot_two_sided  p_boot_holm  hedges_g
+        score_gain_pp       ITT (all initially failing)       primary    nl no_feedback           3.955    -5.872     13.318             0.427        0.854     0.119
+        score_gain_pp       ITT (all initially failing)     secondary    tc no_feedback          -1.365   -10.513      7.882             0.788        0.854    -0.041
+        score_gain_pp       ITT (all initially failing)     secondary    nl          tc           5.320    -4.333     15.170             0.285        0.854     0.155
+      normalized_gain       ITT (all initially failing)       primary    nl no_feedback          -0.007    -0.075      0.059             0.861        1.000    -0.029
+      normalized_gain       ITT (all initially failing)     secondary    tc no_feedback          -0.032    -0.116      0.046             0.447        1.000    -0.125
+      normalized_gain       ITT (all initially failing)     secondary    nl          tc           0.025    -0.052      0.107             0.553        1.000     0.094
+attempts_to_full_pass         ITT (reached full credit)       primary    nl no_feedback          -0.494    -1.049     -0.008             0.046        0.092    -0.304
+attempts_to_full_pass         ITT (reached full credit)     secondary    tc no_feedback           0.225    -0.407      0.830             0.471        0.471     0.104
+attempts_to_full_pass         ITT (reached full credit)     secondary    nl          tc          -0.719    -1.292     -0.183             0.007        0.022    -0.393
+        score_gain_pp Per-protocol (feedback delivered)       primary    nl no_feedback           3.952    -5.840     13.782             0.456        0.456     0.122
+        score_gain_pp Per-protocol (feedback delivered)     secondary    tc no_feedback          -6.583   -16.708      3.444             0.192        0.385    -0.203
+        score_gain_pp Per-protocol (feedback delivered)     secondary    nl          tc          10.536     0.423     20.562             0.043        0.128     0.322
+
+=== 3. Cluster-Robust OLS Regressions ===
+                                   model                                             term   beta  se_cluster  ci95_low  ci95_high  t_stat  p_value    r2  adj_r2  n_obs  n_clusters
+                  M1_unadjusted_gain_ITT                                        Intercept 64.552       3.126    58.425     70.679  20.651    0.000 0.005  -0.003    280         157
+                  M1_unadjusted_gain_ITT C(feedback_type, Treatment('no_feedback'))[T.nl]  3.955       4.928    -5.705     13.615   0.802    0.422 0.005  -0.003    280         157
+                  M1_unadjusted_gain_ITT C(feedback_type, Treatment('no_feedback'))[T.tc] -1.365       4.670   -10.517      7.787  -0.292    0.770 0.005  -0.003    280         157
+                      M2_lab_FE_gain_ITT                                        Intercept 48.312       4.232    40.017     56.606  11.416    0.000 0.229   0.215    280         157
+                      M2_lab_FE_gain_ITT C(feedback_type, Treatment('no_feedback'))[T.nl]  1.736       4.340    -6.771     10.243   0.400    0.689 0.229   0.215    280         157
+                      M2_lab_FE_gain_ITT C(feedback_type, Treatment('no_feedback'))[T.tc] -1.895       4.218   -10.162      6.372  -0.449    0.653 0.229   0.215    280         157
+        M3_ANCOVA_lab_FE_first_score_ITT                                        Intercept 89.182       4.256    80.840     97.524  20.954    0.000 0.654   0.646    280         157
+        M3_ANCOVA_lab_FE_first_score_ITT C(feedback_type, Treatment('no_feedback'))[T.nl] -0.746       2.532    -5.710      4.217  -0.295    0.768 0.654   0.646    280         157
+        M3_ANCOVA_lab_FE_first_score_ITT C(feedback_type, Treatment('no_feedback'))[T.tc] -1.816       3.006    -7.706      4.075  -0.604    0.546 0.654   0.646    280         157
+        M3_ANCOVA_lab_FE_first_score_ITT                                  first_score_pct -0.885       0.049    -0.981     -0.788 -17.909    0.000 0.654   0.646    280         157
+                 M4_lab_FE_norm_gain_ITT                                        Intercept  0.913       0.039     0.837      0.990  23.346    0.000 0.009  -0.009    280         157
+                 M4_lab_FE_norm_gain_ITT C(feedback_type, Treatment('no_feedback'))[T.nl] -0.010       0.032    -0.072      0.052  -0.307    0.759 0.009  -0.009    280         157
+                 M4_lab_FE_norm_gain_ITT C(feedback_type, Treatment('no_feedback'))[T.tc] -0.032       0.041    -0.112      0.049  -0.770    0.442 0.009  -0.009    280         157
+M5_ANCOVA_lab_FE_first_score_PerProtocol                                        Intercept 89.834       4.463    81.086     98.582  20.127    0.000 0.739   0.732    235         137
+M5_ANCOVA_lab_FE_first_score_PerProtocol C(feedback_type, Treatment('no_feedback'))[T.nl]  2.813       2.017    -1.140      6.766   1.395    0.163 0.739   0.732    235         137
+M5_ANCOVA_lab_FE_first_score_PerProtocol C(feedback_type, Treatment('no_feedback'))[T.tc] -2.852       3.585    -9.878      4.175  -0.795    0.426 0.739   0.732    235         137
+M5_ANCOVA_lab_FE_first_score_PerProtocol                                  first_score_pct -0.908       0.051    -1.008     -0.808 -17.813    0.000 0.739   0.732    235         137
+
+=== 4. Randomization & Balance Metadata ===
+{
+  "random_seed": 42,
+  "bootstrap_resamples": 5000,
+  "randomized_labs": [
+    "lab05",
+    "lab06",
+    "lab07",
+    "lab09"
+  ],
+  "total_student_lab_units": 803,
+  "unique_students_in_randomized_labs": 211,
+  "total_failed_first_units": 280,
+  "unique_students_in_failed_first": 157,
+  "distinct_arms_per_student_counts": {
+    "1": 2,
+    "2": 18,
+    "3": 191
+  },
+  "balance_failed_first_chi2": 0.39453299760216154,
+  "balance_failed_first_p": 0.8209718161519719,
+  "balance_first_score_failed_anova_F": 0.806961827516025,
+  "balance_first_score_failed_anova_p": 0.4472578244323388,
+  "environment": {
+    "os": "Windows-11",
+    "architecture": "AMD64",
+    "python_version": "3.13.13",
+    "numpy_version": "2.4.4",
+    "pandas_version": "3.0.2"
+  }
+}
+[OK] 2/6 Run ProgFeed statistical analysis & ANCOVA inference finished in 8.84s
+
+========================================================================
+[STEP] 3/6 Export clean IEEE ProgFeed figures (Fig. 2 & Fig. 3) -> src/visualize_progfeed.py
+========================================================================
+Exported clean IEEE ProgFeed figures -> C:\Users\adi20\Downloads\Methods\Methods_Adi_Alan\reports\figures
+[OK] 3/6 Export clean IEEE ProgFeed figures (Fig. 2 & Fig. 3) finished in 9.55s
+
+========================================================================
+[STEP] 4/6 Run supplementary local ETL benchmark (100..17,385 rows) -> src/benchmark.py
+========================================================================
+Measured 700 actual aggregation runs across 10 sizes up to 17385 rows
+Warm-up runs: 5 per condition; benchmark runs: 30 per condition
+Saved JSONL measurements: data\raw\test_run.jsonl
+[OK] 4/6 Run supplementary local ETL benchmark (100..17,385 rows) finished in 3.68s
+
+========================================================================
+[STEP] 5/6 Aggregate benchmark timings & speedup 95% CIs -> src/process_data.py
+========================================================================
+                     variant  load_level  n_valid  median    p95  speedup_vs_baseline  speedup_ci95_low  speedup_ci95_high  error_rate
+Alternative (pandas groupby)         100       30   2.733  2.892                0.096             0.093              0.099       0.000
+  Baseline (Python row loop)         100       30   0.261  0.281                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)         250       30   2.806  2.957                0.189             0.185              0.192       0.000
+  Baseline (Python row loop)         250       30   0.530  0.579                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)         500       30   2.745  3.046                0.338             0.326              0.347       0.000
+  Baseline (Python row loop)         500       30   0.928  1.009                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)        1000       30   2.832  2.996                0.523             0.516              0.537       0.000
+  Baseline (Python row loop)        1000       30   1.480  1.629                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)        1500       30   2.927  3.199                0.857             0.837              0.901       0.000
+  Baseline (Python row loop)        1500       30   2.509  2.908                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)        2000       30   2.986  3.163                0.968             0.948              0.992       0.000
+  Baseline (Python row loop)        2000       30   2.891  3.005                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)        2500       30   2.842  3.140                1.249             1.227              1.268       0.000
+  Baseline (Python row loop)        2500       30   3.550  3.803                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)        5000       30   2.929  3.099                2.409             2.386              2.431       0.000
+  Baseline (Python row loop)        5000       30   7.057  7.211                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)       10000       30   3.280  3.437                4.226             4.185              4.288       0.000
+  Baseline (Python row loop)       10000       30  13.863 14.173                1.000             1.000              1.000       0.000
+Alternative (pandas groupby)       17385       30   3.737  4.101                6.986             6.498              7.271       0.000
+  Baseline (Python row loop)       17385       30  26.107 27.739                1.000             1.000              1.000       0.000
+[STDERR]
+2026-12-16 11:14:33,678 | INFO | Loaded 700 measured runs from C:\Users\adi20\Downloads\Methods\Methods_Adi_Alan\data\raw\test_run.jsonl
+2026-12-16 11:14:33,679 | INFO | Warm-up filter: 700 total -> 600 measured (100 warm-up removed)
+[OK] 5/6 Aggregate benchmark timings & speedup 95% CIs finished in 0.47s
+
+========================================================================
+[STEP] 6/6 Export log-scale ETL benchmark figures -> src/visualize.py
+========================================================================
+[STDERR]
+2026-12-16 11:14:35,032 | INFO | Exported measured benchmark figures to C:\Users\adi20\Downloads\Methods\Methods_Adi_Alan\reports\figures
+[OK] 6/6 Export log-scale ETL benchmark figures finished in 1.31s
+
+[VERIFIED] All headline metrics match Tables II & III; saved results/progfeed_summary.json.
+[KEEP] Preserving Overleaf-compiled LaTeX PDF: output/pdf/Task4_IEEE_Paper.pdf (pass --rebuild-preview to overwrite)
+
+========================================================================
+[STEP] Build 4-slide 5-Minute Pitch Deck PDF -> src/build_pitch_deck.py
+========================================================================
+Built 4-slide Pitch Deck PDF -> output\slides\Final_Pitch_Deck.pdf (393,178 bytes)
+[OK] Build 4-slide 5-Minute Pitch Deck PDF finished in 2.59s
+
+ALL STEPS COMPLETED SUCCESSFULLY in 26.78s.

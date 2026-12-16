@@ -1,5 +1,4 @@
-# Reproducible environment for the GenAI / critical-thinking analysis pipeline.
-# Base image is pinned to an exact Python version.
+# Reproducible environment for the ProgFeed LLM-feedback reanalysis pipeline.
 FROM python:3.12.3-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -9,18 +8,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install dependencies first (better layer caching)
+# Install dependencies first for efficient layer caching
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Copy only what the pipeline needs
+# Copy pipeline code, configuration, and one-click entrypoint
+COPY run_all.py .
 COPY src/ ./src/
 COPY configs/ ./configs/
-COPY data/sample/ ./data/sample/
 
-# Results are written here; mount a host folder to keep them
-RUN mkdir -p /app/results
-VOLUME ["/app/results"]
+RUN mkdir -p /app/data/processed /app/reports/figures /app/results
 
-# Default: run the pipeline on the synthetic sample
-CMD ["python", "src/main.py", "--config", "configs/config.yaml"]
+# One-click execution of data fetch, statistical inference, ETL benchmark, figures & logs
+CMD ["python", "run_all.py", "--skip-pdf"]

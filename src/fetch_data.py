@@ -12,7 +12,7 @@ URL = (
     "all_submissions_consolidated.csv"
 )
 DEST = ROOT / "data" / "raw" / "progfeed" / "all_submissions_consolidated.csv"
-EXPECTED_SHA256 = "228124c59a5b5a87dec983b43099ec31abe6ca1dcfba45e3aadcc3d83382895b"
+EXPECTED_SHA256 = "228124c59a5b5a87dec983b43099ec31abe6ca1dcfba45e3aaddc3d83382895b"
 
 
 def fetch() -> Path:

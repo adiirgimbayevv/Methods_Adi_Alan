@@ -1,58 +1,30 @@
-# Section 4: Results and discussion
+# Section 4: Results, Cluster-Adjusted Inference & Discussion
 
-**Title:** AI-Generated Feedback and Programming Outcomes in Introductory Python  
+**Title:** LLM-Generated Feedback and Short-Term Programming Outcomes: A Cluster-Adjusted Reanalysis of ProgFeed  
 **Authors:** Adi Irgimbayev, Alan Shmyrin  
-**Empirical source:** ProgFeed classroom dataset, CC BY 4.0
+**Camera-Ready Paper:** [`../output/pdf/Task4_IEEE_Paper.pdf`](../output/pdf/Task4_IEEE_Paper.pdf)
 
-## 4.1 Data and analysis
+## 4.1 Randomization Balance, Delivery & Per-Arm Outcomes
 
-The analysis uses the public, de-identified ProgFeed dataset: 17,385 graded-test rows from 215 consenting students, grouped into 6,693 submissions. The source is one row per graded test/function within a submission. We aggregate rows to a submission score (earned points divided by available points), then form student-lab trajectories.
+Across the four randomized labs (`lab05`, `lab06`, `lab07`, `lab09`; $N = 803$ student–lab units from 211 unique consenting students, 90.5% in all three arms), initial failure rates are balanced (`34.3%`, `34.0%`, `36.4%`; $\chi^2 = 0.39, p = 0.821$), non-retry attrition is low (`2.2%–4.4%`), and actual hint delivery among failures is `70.3%` (`tc`) and `81.2%` (`nl`).
 
-Only labs 05, 06, 07, and 09 are included in feedback-arm comparisons because those labs randomized students to no feedback, test-case feedback (tc), or natural-language feedback (nl). The analytic unit is student × lab. The outcome shown below is the change between first and last observed submission, among units whose first submission failed. Confidence intervals use student-cluster bootstrap resampling (seed 42; 5,000 draws).
+| Assigned arm | Units ($N$) | Failed first $n$ (%) | First score (SD) | Delivered $n$ (%) | No-retry $n$ (%) | Full credit $n/N$ (%) | Raw gain [95% CI], pp | Hake gain | Attempts [med. min] |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| No feedback | 271 | 93 (34.3%) | 30.9 (29.9) | 0 (0.0%) | 2 (2.2%) | 85/93 (91.4%) | 64.6 [58.5, 70.5] | 0.939 | 3.48 [10.4] |
+| Test-case (`tc`) | 268 | 91 (34.0%) | 30.4 (29.0) | 64 (70.3%) | 4 (4.4%) | 82/91 (90.1%) | 63.2 [56.2, 70.4] | 0.907 | 3.71 [13.8] |
+| **Nat.-lang. (`nl`)** | 264 | 96 (36.4%) | 25.9 (29.9) | 78 (81.2%) | 3 (3.1%) | **89/96 (92.7%)** | **68.5 [61.5, 74.8]** | 0.932 | **2.99 [5.7]** |
 
-The public dataset has no validated critical-thinking measure. The analysis therefore concerns programming performance and submission behavior only.
+## 4.2 Formal Between-Arm Inference
 
-## 4.2 Descriptive results
+1. **Primary Score-Gain & Attempt Contrasts (`nl` vs. control) Are Null After Headroom & Holm Adjustment:** Unadjusted `nl` vs. control gain ($+3.96$ pp, 95% CI $[-5.87, +13.32]$, $p = 0.427$, Holm $p = 0.854$, Hedges' $g = +0.12$) disappears in cluster-robust ANCOVA controlling for lab fixed effects and baseline first-attempt score ($R^2 = 0.654$, 157 student clusters: $\hat{\beta}_{\text{nl}} = -0.75$ pp, $p = 0.768$; $\hat{\beta}_{\text{tc}} = -1.82$ pp, $p = 0.546$). Hake normalized gains are virtually identical (`0.939`, `0.907`, `0.932`). On attempts to full credit, the primary `nl` vs. control reduction ($\Delta = -0.49$, nominal $p = 0.046$) does **not** survive Holm correction (**Holm $p = 0.092$**).
+2. **Secondary Efficiency Signal (`nl` vs. `tc`):** As a **secondary** finding, only the `nl` vs. `tc` contrast survives Holm–Bonferroni correction (**$-0.72$ attempts**, 95% CI $[-1.29, -0.18]$, raw $p = 0.007$, **Holm $p = 0.022$**, Hedges' $g = -0.39$), alongside lower descriptive median resolution time (**5.7 min** vs. **10.4–13.8 min**).
 
-| Assigned feedback | Student-lab units | First attempt failed | Retry rate | Eventually full credit | Mean score gain (percentage points) | Student-cluster bootstrap 95% CI |
-|:--|--:|--:|--:|--:|--:|:--|
-| No feedback | 271 | 93 | 97.8% | 91.4% | 64.55 | [58.48, 70.54] |
-| Test-case hint | 268 | 91 | 95.6% | 90.1% | 63.19 | [56.16, 70.37] |
-| Natural-language hint | 264 | 96 | 96.9% | 92.7% | 68.51 | [61.55, 74.83] |
+![Between-arm contrasts and debugging efficiency](figures/fig3_feedback_score_gain.png)
 
-The table describes assigned arms; feedback text was not delivered on every record because the tool only generated feedback following a failing submission. These estimates are not claims that the natural-language arm caused a larger learning gain. The outcome is measured across multiple submissions, and the final observed submission may be incomplete.
+![Ceiling breakdown and ECDF of attempts to full credit](figures/fig4_final_score_distribution.png)
 
-![Mean programming score gain after an initial failed submission](figures/fig3_feedback_score_gain.png)
+## 4.3 Supplementary Local ETL Benchmark (Up to Full 17,385 Rows)
 
-![Final submission score distribution by assigned feedback](figures/fig4_final_score_distribution.png)
+Vectorized `pandas groupby` incurs ~2.9 ms fixed setup overhead (slower below ~2,000 rows), crosses over between `2,000` (`0.96×`) and `2,500` (`1.22×`) rows, and reaches **`6.41×` median speedup** (95% CI `[6.33×, 6.72×]`; `3.77 ms` vs. `24.16 ms`) on the full `17,385`-row ProgFeed dataset.
 
-## 4.3 Local data-processing benchmark
-
-We measured two implementations of the same aggregation over rows from the public ProgFeed CSV: a Python row loop and a pandas groupby. The run recorded 420 timings across six input sizes, including 60 warm-up runs; the remaining 360 measurements are summarized below. The timing unit is milliseconds, throughput is rows per second, and error rate is the share of timed operations that raised an exception.
-
-| Input rows | Baseline median (ms) | Proposed median (ms) | Baseline p95 (ms) | Proposed p95 (ms) | Proposed speedup | Error rate |
-|--:|--:|--:|--:|--:|--:|--:|
-| 100 | 0.345 | 3.408 | 0.777 | 4.622 | 0.10x | 0% |
-| 250 | 0.749 | 3.752 | 1.093 | 5.707 | 0.20x | 0% |
-| 500 | 0.980 | 3.352 | 1.721 | 4.667 | 0.29x | 0% |
-| 1,000 | 1.830 | 3.494 | 2.217 | 5.434 | 0.52x | 0% |
-| 2,500 | 4.287 | 3.584 | 6.154 | 5.114 | 1.20x | 0% |
-| 5,000 | 10.813 | 3.523 | 17.504 | 5.507 | 3.07x | 0% |
-
-The pandas groupby has a higher fixed setup cost and is slower at small inputs; it becomes faster than the loop at 2,500 rows in this local run. This is a benchmark of the repository’s aggregation code on the current machine, not AI service or network latency.
-
-![Measured aggregation latency by input size](figures/fig1_latency_vs_load.png)
-
-![Measured latency distributions by input size](figures/fig2_distribution_boxplot.png)
-
-## 4.4 Limitations
-
-- There is no direct measure of critical thinking or long-term retention.
-- Only four randomized labs support comparisons of assigned feedback arms.
-- Assigned arm and feedback delivery differ because feedback appears only after errors.
-- Repeated student-lab observations are clustered by student; confidence intervals account for this clustering.
-- Findings from one introductory Python course may not generalize to other classes or forms of AI assistance.
-
-## 4.5 Data citation
-
-Heickal, H. & Lan, A. (2026). “A Classroom Study of LLM-generated Feedback Intervention in Introductory Programming.” *Proceedings of the Impactful and Responsible AI Systems for Education Workshop*, PMLR 339, 12–21. [Paper](https://proceedings.mlr.press/v339/heickal26a.html). Dataset: [ProgFeed public repository](https://github.com/umass-ml4ed/progFeed-dataset-public).
+![Log-log ETL benchmark scaling](figures/fig1_latency_vs_load.png)
